@@ -1,168 +1,198 @@
 import React, { useState } from 'react';
 import { CATEGORIES } from '../../data/parts';
-import PeripheralSidebar from './PeripheralSidebar';
 
 const VisualBuilder = ({ build, onPartSelect, onPartRemove, errors = {}, isPartLocked = () => false }) => {
-    // ... (existing layout logic)
-    const [layoutMode, setLayoutMode] = useState('decision'); // 'decision' | 'physical'
+    const [activePopup, setActivePopup] = useState(null);
 
-    const coreParts = ['cpu', 'motherboard', 'ram', 'gpu', 'storage', 'psu', 'case', 'cpuCooler'];
+    const allParts = [
+        'case', 'motherboard', 'cpu', 'cpuCooler', 'ram', 'gpu', 
+        'storage', 'psu', 'monitor', 'keyboard', 'mouse'
+    ];
 
-    const getLayout = (mode) => {
-        if (mode === 'physical') {
-            // Previous Motherboard-centric layout
-            return {
-                positions: {
-                    cpu: { x: 30, y: 30 },
-                    motherboard: { x: 50, y: 50 }, // Center hub
-                    cpuCooler: { x: 15, y: 30 },
-                    ram: { x: 70, y: 30 },
-                    gpu: { x: 30, y: 80 },
-                    storage: { x: 80, y: 50 },
-                    psu: { x: 20, y: 50 },
-                    case: { x: 70, y: 80 },
-                },
-                connections: [
-                    { from: 'case', to: 'motherboard', type: 'solid' },
-                    { from: 'motherboard', to: 'cpu', type: 'solid' },
-                    { from: 'motherboard', to: 'ram', type: 'solid' },
-                    { from: 'motherboard', to: 'gpu', type: 'solid' },
-                    { from: 'motherboard', to: 'storage', type: 'solid' },
-                    { from: 'motherboard', to: 'psu', type: 'solid' },
-                    { from: 'cpu', to: 'cpuCooler', type: 'dotted' },
-                ]
-            };
+    const positions = {
+        motherboard: { x: 50, y: 48 },
+        cpu: { x: 50, y: 35 },
+        cpuCooler: { x: 50, y: 22 },
+        ram: { x: 68, y: 48 },
+        gpu: { x: 50, y: 65 },
+        storage: { x: 70, y: 78 },
+        psu: { x: 30, y: 78 },
+        case: { x: 25, y: 22 },
+        
+        monitor: { x: 50, y: 6 },
+        keyboard: { x: 50, y: 94 },
+        mouse: { x: 85, y: 90 },
+    };
+
+    const connections = [
+        { from: 'motherboard', to: 'cpu', type: 'solid' },
+        { from: 'motherboard', to: 'ram', type: 'solid' },
+        { from: 'motherboard', to: 'gpu', type: 'solid' },
+        { from: 'motherboard', to: 'storage', type: 'solid' },
+        { from: 'motherboard', to: 'psu', type: 'solid' },
+        { from: 'cpu', to: 'cpuCooler', type: 'dotted' },
+    ];
+
+    const handleNodeClick = (key, hasPart, locked) => {
+        if (locked) return;
+        if (hasPart) {
+            setActivePopup(activePopup === key ? null : key);
         } else {
-            // Decision Flow (User Requested Order)
-            // Level 1: CPU, Case
-            // Level 2: Motherboard, Cooler
-            // Level 3: PSU, GPU, Storage, Memory
-            return {
-                positions: {
-                    case: { x: 35, y: 20 },
-                    cpu: { x: 65, y: 20 },
-
-                    motherboard: { x: 50, y: 50 },
-                    cpuCooler: { x: 75, y: 50 },
-
-                    psu: { x: 20, y: 80 },
-                    gpu: { x: 40, y: 80 },
-                    storage: { x: 60, y: 80 },
-                    ram: { x: 80, y: 80 },
-                },
-                connections: [
-                    // Level 1 -> Level 2
-                    { from: 'case', to: 'motherboard', type: 'solid' },
-                    { from: 'cpu', to: 'motherboard', type: 'solid' },
-                    { from: 'cpu', to: 'cpuCooler', type: 'dotted' },
-
-                    // Level 2 -> Level 3
-                    { from: 'motherboard', to: 'gpu', type: 'solid' },
-                    { from: 'motherboard', to: 'storage', type: 'solid' },
-                    { from: 'motherboard', to: 'ram', type: 'solid' },
-                    { from: 'motherboard', to: 'psu', type: 'solid' }, // PSU powers mobo
-                ]
-            };
+            onPartSelect(key);
         }
     };
 
-    const { positions, connections } = getLayout(layoutMode);
-
     return (
         <div style={styles.wrapper}>
-            <div style={styles.controls}>
-                <label style={styles.toggleLabel}>
-                    <span style={{ marginRight: '8px', color: 'var(--color-text-muted)' }}>Layout:</span>
-                    <select
-                        value={layoutMode}
-                        onChange={(e) => setLayoutMode(e.target.value)}
-                        style={styles.select}
-                    >
-                        <option value="decision">Decision Flow</option>
-                        <option value="physical">Physical Hub</option>
-                    </select>
-                </label>
-            </div>
+            <div style={styles.graphArea} onClick={() => setActivePopup(null)}>
+                
+                {/* PC Chassis Environment Background */}
+                <div style={styles.chassisFrame}>
+                    <div style={styles.chassisLabel}>PC Chassis</div>
+                </div>
 
-            <div style={styles.graphArea}>
+                {/* Connection Lines */}
                 <svg style={styles.svg}>
                     {connections.map((conn, i) => {
                         const start = positions[conn.from];
                         const end = positions[conn.to];
                         if (!start || !end) return null;
 
+                        const isConnected = !!build[conn.from] && !!build[conn.to];
+
                         return (
                             <line
                                 key={i}
                                 x1={`${start.x}%`} y1={`${start.y}%`}
                                 x2={`${end.x}%`} y2={`${end.y}%`}
-                                stroke="var(--color-border)"
-                                strokeWidth="2"
-                                strokeDasharray={conn.type === 'dotted' ? '5,5' : 'none'}
-                                opacity={conn.type === 'dotted' ? 0.6 : 1}
+                                stroke={isConnected ? 'var(--color-primary)' : 'var(--color-border)'}
+                                strokeWidth={isConnected ? "3" : "2"}
+                                strokeDasharray={conn.type === 'dotted' ? '6,6' : 'none'}
+                                opacity={isConnected ? 0.8 : 0.4}
+                                style={{
+                                    filter: isConnected ? 'drop-shadow(0 0 5px rgba(0,210,255,0.5))' : 'none',
+                                    transition: 'all 0.4s ease'
+                                }}
                             />
                         );
                     })}
                 </svg>
 
-                {coreParts.map(key => {
+                {/* Nodes */}
+                {allParts.map(key => {
                     const pos = positions[key];
-                    if (!pos) return null; // Skip if not in current layout
+                    if (!pos) return null;
 
                     const part = build[key];
                     const hasError = !!errors[key];
                     const locked = isPartLocked(key);
+                    const isActivePopup = activePopup === key;
 
                     return (
-                        <div
-                            key={key}
-                            style={{ ...styles.node, left: `${pos.x}%`, top: `${pos.y}%`, opacity: locked ? 0.5 : 1, pointerEvents: locked ? 'none' : 'auto' }}
-                            onClick={() => !locked && onPartSelect(key)}
-                        >
-                            <div style={{
-                                ...styles.nodeIcon,
-                                ...(part ? styles.nodeActive : {}),
-                                ...(hasError ? styles.nodeError : {}),
-                                ...(locked ? styles.nodeLocked : {})
-                            }}>
-                                {locked ? (
-                                    <span style={{ fontSize: '1.5rem' }}>🔒</span>
-                                ) : (
-                                    part ? <img src={part.image} alt={part.name} style={styles.partImage} /> : '+'
-                                )}
+                        <div key={key} style={{
+                            position: 'absolute',
+                            transform: 'translate(-50%, -50%)',
+                            left: `${pos.x}%`,
+                            top: `${pos.y}%`,
+                            zIndex: isActivePopup ? 50 : 10,
+                        }}>
+                            <div 
+                                style={{
+                                    ...styles.nodeCard,
+                                    borderColor: hasError ? '#ff4d4d' : part ? 'var(--color-primary)' : 'var(--color-border)',
+                                    cursor: locked ? 'not-allowed' : 'pointer',
+                                    opacity: locked ? 0.4 : 1,
+                                    boxShadow: hasError ? '0 0 20px rgba(255, 77, 77, 0.2)' : part ? '0 0 20px rgba(0, 210, 255, 0.1), inset 0 0 10px rgba(0, 210, 255, 0.05)' : '0 4px 6px rgba(0,0,0,0.2)',
+                                    background: part ? 'linear-gradient(135deg, rgba(30,35,45,0.9), rgba(0,210,255,0.1))' : 'rgba(30, 35, 45, 0.8)',
+                                    transform: part ? 'scale(1)' : 'scale(0.95)',
+                                }}
+                                onMouseEnter={(e) => {
+                                    if(!locked) e.currentTarget.style.transform = 'scale(1.05)';
+                                }}
+                                onMouseLeave={(e) => {
+                                    if(!locked) e.currentTarget.style.transform = part ? 'scale(1)' : 'scale(0.95)';
+                                }}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleNodeClick(key, !!part, locked);
+                                }}
+                            >
+                                <div style={styles.nodeIconBox}>
+                                    {locked ? (
+                                        <span style={{ fontSize: '1.2rem' }}>🔒</span>
+                                    ) : part ? (
+                                        <img src={part.image} alt={part.name} style={styles.partImage} />
+                                    ) : (
+                                        <span style={{ fontSize: '1.5rem', color: 'var(--color-text-muted)' }}>+</span>
+                                    )}
+                                </div>
+
+                                <div style={styles.nodeTextContainer}>
+                                    <span style={styles.nodeCategory}>{CATEGORIES[key]}</span>
+                                    {part ? (
+                                        <span style={styles.nodeNameFilled}>{part.name}</span>
+                                    ) : (
+                                        <span style={{ ...styles.nodeNameEmpty, color: hasError ? '#ff4d4d' : 'var(--color-text-muted)' }}>
+                                            {hasError ? 'Conflict' : 'Empty Slot'}
+                                        </span>
+                                    )}
+                                    {part && <div style={styles.statusDot}></div>}
+                                </div>
                             </div>
 
-                            {part && !locked && (
-                                <div
-                                    style={styles.removeBtn}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        onPartRemove(key);
+                            {/* Pop-up Card inside the positioned node wrapper */}
+                            {isActivePopup && part && (
+                                <div 
+                                    style={{
+                                        ...styles.popupCard,
+                                        top: pos.y > 60 ? 'auto' : 'calc(100% + 15px)',
+                                        bottom: pos.y > 60 ? 'calc(100% + 15px)' : 'auto',
+                                        animation: pos.y > 60 ? 'slideUp 0.3s ease' : 'slideDown 0.3s ease',
                                     }}
-                                    title="Remove part"
+                                    onClick={(e) => e.stopPropagation()}
                                 >
-                                    ×
+                                    <div style={styles.popupHeader}>
+                                        <h4 style={styles.popupTitle}>{part.name}</h4>
+                                        <button onClick={() => setActivePopup(null)} style={styles.popupCloseBtn}>&times;</button>
+                                    </div>
+                                    
+                                    <div style={styles.popupSpecsGrid}>
+                                        {part.brand && <div><strong style={{color:'#ccc'}}>Brand:</strong><br/>{part.brand}</div>}
+                                        {part.socket && <div><strong style={{color:'#ccc'}}>Socket:</strong><br/>{part.socket}</div>}
+                                        {part.formFactor && <div><strong style={{color:'#ccc'}}>Form:</strong><br/>{part.formFactor}</div>}
+                                        {part.type && <div><strong style={{color:'#ccc'}}>Type:</strong><br/>{part.type}</div>}
+                                        {part.memoryType && <div><strong style={{color:'#ccc'}}>Mem Type:</strong><br/>{part.memoryType}</div>}
+                                        {part.speed && <div><strong style={{color:'#ccc'}}>Speed:</strong><br/>{part.speed}</div>}
+                                        {part.memory && <div><strong style={{color:'#ccc'}}>VRAM:</strong><br/>{part.memory}</div>}
+                                        {part.watts && <div><strong style={{color:'#ccc'}}>Power:</strong><br/>{part.watts}</div>}
+                                        {part.rating && <div><strong style={{color:'#ccc'}}>Rating:</strong><br/>{part.rating}</div>}
+                                        {part.res && <div><strong style={{color:'#ccc'}}>Res:</strong><br/>{part.res}</div>}
+                                        {part.hz && <div><strong style={{color:'#ccc'}}>Refresh:</strong><br/>{part.hz}</div>}
+                                        {part.switch && <div><strong style={{color:'#ccc'}}>Switch:</strong><br/>{part.switch}</div>}
+                                        {part.dpi && <div><strong style={{color:'#ccc'}}>DPI:</strong><br/>{part.dpi}</div>}
+                                    </div>
+
+                                    <div style={styles.popupFooter}>
+                                        <div style={styles.popupPrice}>${part.price}</div>
+                                        <div style={{ display: 'flex', gap: '8px' }}>
+                                            <button style={styles.buyBtn} onClick={() => alert('Opening store page...')}>Buy</button>
+                                            <button style={styles.removeBtn} onClick={() => {
+                                                onPartRemove(key);
+                                                setActivePopup(null);
+                                            }}>Remove</button>
+                                        </div>
+                                    </div>
                                 </div>
                             )}
-
-                            <span style={{
-                                ...styles.nodeLabel,
-                                ...(hasError ? styles.nodeLabelError : {})
-                            }}>
-                                {part ? (part.name.length > 12 ? part.name.substring(0, 12) + '...' : part.name) : CATEGORIES[key]}
-                            </span>
                         </div>
                     );
                 })}
             </div>
-
-            <PeripheralSidebar build={build} onPartSelect={onPartSelect} />
         </div>
     );
 };
 
 const styles = {
-    // ... (keep previous styles unchanged until nodeError)
     wrapper: {
         display: 'flex',
         backgroundColor: 'var(--color-bg-card)',
@@ -170,27 +200,40 @@ const styles = {
         border: '1px solid var(--color-border)',
         marginBottom: '2rem',
         overflow: 'hidden',
-        height: '600px',
+        height: '800px',
         position: 'relative',
     },
     graphArea: {
         flex: 1,
         position: 'relative',
-        backgroundColor: 'rgba(0,0,0,0.2)', // Slightly darker graph area
+        backgroundColor: 'rgba(0,0,0,0.2)',
     },
-    controls: {
+    chassisFrame: {
         position: 'absolute',
-        top: '1rem',
-        left: '1rem',
-        zIndex: 20,
+        width: '65%',
+        height: '75%',
+        left: '50%',
+        top: '48%',
+        transform: 'translate(-50%, -50%)',
+        border: '2px solid rgba(255,255,255,0.05)',
+        borderRadius: '24px',
+        backgroundColor: 'rgba(0,0,0,0.2)',
+        boxShadow: 'inset 0 0 50px rgba(0,0,0,0.5)',
+        zIndex: 1,
+        pointerEvents: 'none'
     },
-    select: {
-        padding: '4px 8px',
-        borderRadius: 'var(--radius-sm)',
-        background: 'var(--color-bg-dark)',
-        color: '#fff',
-        border: '1px solid var(--color-border)',
-        fontSize: '0.875rem',
+    chassisLabel: {
+        position: 'absolute',
+        top: '-12px',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        backgroundColor: 'var(--color-bg-main)',
+        padding: '0 16px',
+        color: 'var(--color-text-muted)',
+        fontSize: '0.85rem',
+        letterSpacing: '2px',
+        textTransform: 'uppercase',
+        borderRadius: '12px'
     },
     svg: {
         position: 'absolute',
@@ -199,90 +242,140 @@ const styles = {
         width: '100%',
         height: '100%',
         pointerEvents: 'none',
+        zIndex: 2,
     },
-    node: {
-        position: 'absolute',
-        transform: 'translate(-50%, -50%)',
+    nodeCard: {
+        width: '160px',
+        height: '70px',
         display: 'flex',
-        flexDirection: 'column',
         alignItems: 'center',
-        gap: '0.5rem',
-        cursor: 'pointer',
-        zIndex: 10,
-        transition: 'opacity 0.3s ease',
+        borderStyle: 'solid',
+        borderWidth: '1px',
+        borderRadius: 'var(--radius-md)',
+        padding: '8px',
+        gap: '12px',
+        backdropFilter: 'blur(10px)',
+        transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
     },
-    nodeIcon: {
-        width: '50px',
-        height: '50px',
+    nodeIconBox: {
+        width: '45px',
+        height: '45px',
         backgroundColor: 'var(--color-bg-dark)',
-        borderRadius: '12px', // Squircle
+        borderRadius: '8px',
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
-        border: '2px solid var(--color-border)',
-        transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)', // Bouncy
-        fontSize: '1.2rem',
-        color: 'var(--color-text-muted)',
-        position: 'relative', // Context for relative children if needed
-    },
-    nodeActive: {
-        borderColor: 'var(--color-primary)',
-        backgroundColor: '#fff',
-        overflow: 'hidden',
-        padding: 0,
-        boxShadow: '0 4px 15px rgba(0, 210, 255, 0.2)',
-    },
-    nodeError: {
-        borderColor: '#ff4d4d',
-        borderWidth: '3px',
-        boxShadow: '0 0 20px rgba(255, 77, 77, 0.6)',
-    },
-    nodeLocked: {
-        backgroundColor: '#2a2a2a',
-        borderColor: '#444',
-        cursor: 'not-allowed',
-        boxShadow: 'none',
+        border: '1px solid rgba(255,255,255,0.05)',
+        flexShrink: 0,
+        overflow: 'hidden'
     },
     partImage: {
         width: '100%',
         height: '100%',
         objectFit: 'cover',
+        animation: 'fadeIn 0.5s ease-out'
     },
-    nodeLabel: {
-        fontSize: '0.75rem',
+    nodeTextContainer: {
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden'
+    },
+    nodeCategory: {
+        fontSize: '0.65rem',
         color: 'var(--color-text-muted)',
-        backgroundColor: 'rgba(0,0,0,0.6)',
-        padding: '2px 6px',
-        borderRadius: '4px',
-        maxWidth: '120px',
-        textAlign: 'center',
-        backdropFilter: 'blur(4px)',
+        textTransform: 'uppercase',
+        letterSpacing: '0.5px'
     },
-    nodeLabelError: {
-        backgroundColor: '#ff4d4d',
+    nodeNameFilled: {
+        fontSize: '0.8rem',
         color: '#fff',
         fontWeight: 'bold',
+        whiteSpace: 'nowrap',
+        textOverflow: 'ellipsis',
+        overflow: 'hidden'
+    },
+    nodeNameEmpty: {
+        fontSize: '0.8rem',
+        fontWeight: 'bold'
+    },
+    statusDot: {
+        width: '6px',
+        height: '6px',
+        borderRadius: '50%',
+        backgroundColor: 'var(--color-primary)',
+        marginTop: '4px',
+        boxShadow: '0 0 5px var(--color-primary)'
+    },
+    popupCard: {
+        position: 'absolute',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        width: '260px',
+        backgroundColor: 'rgba(20, 22, 27, 0.95)',
+        border: '1px solid var(--color-primary)',
+        borderRadius: 'var(--radius-md)',
+        padding: '16px',
+        zIndex: 100,
+        boxShadow: '0 10px 40px rgba(0,0,0,0.8), 0 0 20px rgba(0,210,255,0.1)',
+        backdropFilter: 'blur(10px)',
+        cursor: 'default'
+    },
+    popupHeader: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: '12px'
+    },
+    popupTitle: {
+        margin: 0,
+        fontSize: '1rem',
+        color: '#fff',
+        paddingRight: '10px'
+    },
+    popupCloseBtn: {
+        background: 'transparent',
+        border: 'none',
+        color: 'var(--color-text-muted)',
+        cursor: 'pointer',
+        fontSize: '1.2rem'
+    },
+    popupSpecsGrid: {
+        fontSize: '0.75rem',
+        color: 'var(--color-text-muted)',
+        display: 'grid',
+        gridTemplateColumns: '1fr 1fr',
+        gap: '8px',
+        marginBottom: '16px',
+    },
+    popupFooter: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center'
+    },
+    popupPrice: {
+        fontSize: '1.1rem',
+        fontWeight: 'bold',
+        color: 'var(--color-primary)'
+    },
+    buyBtn: {
+        background: 'var(--color-primary)',
+        color: '#000',
+        border: 'none',
+        padding: '6px 12px',
+        borderRadius: '4px',
+        cursor: 'pointer',
+        fontWeight: 'bold',
+        fontSize: '0.8rem'
     },
     removeBtn: {
-        position: 'absolute',
-        top: '-6px',
-        right: '-6px',
-        width: '24px',
-        height: '24px',
-        backgroundColor: 'transparent',
+        background: 'rgba(255, 77, 77, 0.1)',
         color: '#ff4d4d',
-        borderRadius: '50%', // Keep radius for hover effects if any, or click radius
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        fontSize: '18px',
-        lineHeight: '1',
-        paddingBottom: '2px',
-        fontWeight: '900', // Extra bold
+        border: '1px solid rgba(255, 77, 77, 0.3)',
+        padding: '6px 12px',
+        borderRadius: '4px',
         cursor: 'pointer',
-        zIndex: 20,
-        textShadow: '0 2px 4px rgba(0,0,0,0.3)', // Text shadow to pop against any bg
-        transition: 'transform 0.2s ease',
+        fontSize: '0.8rem'
     }
 };
 

@@ -2,129 +2,178 @@ import React from 'react';
 
 const PartSlot = ({ type, label, part, onAdd, onRemove, error, isPurchased, onTogglePurchased }) => {
     return (
-        <div style={{ ...styles.slot, ...(error ? styles.slotError : {}) }}>
-            <div style={styles.header}>
-                <h3 style={styles.label}>{label}</h3>
-                {!part && (
-                    <button style={styles.addButton} onClick={() => onAdd(type)}>
-                        + Add {label}
-                    </button>
+        <div style={{ ...styles.row, ...(error ? styles.rowError : {}) }}>
+            {/* Category Column */}
+            <div style={styles.colCategory}>
+                {label}
+                {error && <div style={styles.errorMsg}>{error}</div>}
+            </div>
+
+            {/* Part Name / Empty State Column */}
+            <div style={styles.colDetails}>
+                {part ? (
+                    <div style={styles.partInfoWrapper}>
+                        <div style={styles.imagePlaceholder}>
+                            <img src={part.image} alt={part.name} style={styles.partImg} />
+                        </div>
+                        <div style={styles.partName}>{part.name}</div>
+                    </div>
+                ) : (
+                    <div style={styles.emptyStateText}>Not selected</div>
                 )}
             </div>
 
-            {part && (
-                <div style={styles.partCard}>
-                    <div style={styles.partInfo}>
-                        <div style={styles.imagePlaceholder}>
-                            <img src={part.image} alt={part.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                        </div>
-                        <div>
-                            <div style={styles.partName}>{part.name}</div>
-                            <div style={styles.partPrice}>${part.price}</div>
-                            <label style={styles.purchasedLabel}>
-                                <input
-                                    type="checkbox"
-                                    checked={isPurchased}
-                                    onChange={() => onTogglePurchased(type)}
-                                />
-                                Purchased
-                            </label>
-                        </div>
-                    </div>
-                    <button style={styles.removeButton} onClick={() => onRemove(type)}>
-                        ×
+            {/* Price Column */}
+            <div style={styles.colPrice}>
+                {part ? `$${part.price}` : '--'}
+            </div>
+
+            {/* Purchased Column */}
+            <div style={styles.colPurchased}>
+                {part && (
+                    <label style={styles.purchasedLabel}>
+                        <input
+                            type="checkbox"
+                            checked={isPurchased}
+                            onChange={() => onTogglePurchased(type)}
+                            style={styles.checkbox}
+                        />
+                        Purchased
+                    </label>
+                )}
+            </div>
+
+            {/* Actions Column */}
+            <div style={styles.colActions}>
+                {part ? (
+                    <>
+                        <button style={styles.btnChange} onClick={() => onAdd(type)}>Change</button>
+                        <button style={styles.btnRemove} onClick={() => onRemove(type)}>Remove</button>
+                    </>
+                ) : (
+                    <button style={styles.btnAdd} onClick={() => onAdd(type)}>
+                        + Choose
                     </button>
-                </div>
-            )}
-            {error && <div style={styles.errorMsg}>{error}</div>}
+                )}
+            </div>
         </div>
     );
 };
 
 const styles = {
-    slot: {
-        backgroundColor: 'var(--color-bg-card)',
-        border: '1px solid var(--color-border)',
-        borderRadius: 'var(--radius-md)',
-        padding: '1.5rem',
-        marginBottom: '1rem',
-        transition: 'border-color 0.3s',
-    },
-    slotError: {
-        borderColor: '#ff4d4d',
-        boxShadow: '0 0 10px rgba(255, 77, 77, 0.2)',
-    },
-    header: {
-        display: 'flex',
-        justifyContent: 'space-between',
+    row: {
+        display: 'grid',
+        gridTemplateColumns: '150px 1fr 100px 120px 160px',
         alignItems: 'center',
-        marginBottom: '0.5rem',
+        padding: '0.75rem 1rem',
+        backgroundColor: 'var(--color-bg-card)',
+        borderBottom: '1px solid var(--color-border)',
+        transition: 'background-color 0.2s ease',
     },
-    label: {
-        fontSize: '1rem',
-        fontWeight: '600',
+    rowError: {
+        backgroundColor: 'rgba(255, 77, 77, 0.05)',
+        borderLeft: '4px solid #ff4d4d',
+        paddingLeft: '0.5rem',
+    },
+    colCategory: {
+        fontSize: '0.875rem',
+        fontWeight: '700',
         color: 'var(--color-text-muted)',
         textTransform: 'uppercase',
-        letterSpacing: '0.05em',
     },
-    addButton: {
-        backgroundColor: 'var(--color-primary)',
-        color: '#fff',
-        padding: '0.5rem 1rem',
-        borderRadius: 'var(--radius-sm)',
-        fontSize: '0.875rem',
-        fontWeight: '600',
-    },
-    partCard: {
+    colDetails: {
         display: 'flex',
-        justifyContent: 'space-between',
         alignItems: 'center',
-        marginTop: '1rem',
-        padding: '1rem',
-        backgroundColor: 'var(--color-bg-dark)',
-        borderRadius: 'var(--radius-sm)',
-        border: '1px solid var(--color-border)',
     },
-    partInfo: {
+    colPrice: {
+        fontWeight: 'bold',
+        color: 'var(--color-primary)',
+        fontSize: '1.1rem',
+    },
+    colPurchased: {
         display: 'flex',
+        alignItems: 'center',
+    },
+    colActions: {
+        display: 'flex',
+        gap: '0.5rem',
+        justifyContent: 'flex-end',
+    },
+    partInfoWrapper: {
+        display: 'flex',
+        alignItems: 'center',
         gap: '1rem',
-        alignItems: 'center',
     },
     imagePlaceholder: {
-        width: '48px',
-        height: '48px',
-        backgroundColor: '#30363d',
+        width: '40px',
+        height: '40px',
+        backgroundColor: 'var(--color-bg-dark)',
         borderRadius: 'var(--radius-sm)',
-        overflow: 'hidden'
+        overflow: 'hidden',
+        border: '1px solid var(--color-border)'
+    },
+    partImg: {
+        width: '100%',
+        height: '100%',
+        objectFit: 'cover'
     },
     partName: {
         fontWeight: '600',
-        color: 'var(--color-text-main)',
+        color: '#fff',
+        fontSize: '0.95rem'
     },
-    partPrice: {
-        color: 'var(--color-accent)',
-        fontWeight: '500',
-    },
-    removeButton: {
-        backgroundColor: 'transparent',
+    emptyStateText: {
         color: 'var(--color-text-muted)',
-        fontSize: '1.5rem',
-        padding: '0 0.5rem',
-    },
-    errorMsg: {
-        color: '#ff4d4d',
-        fontSize: '0.875rem',
-        marginTop: '0.5rem',
-        fontWeight: '600',
+        fontStyle: 'italic',
+        opacity: 0.6
     },
     purchasedLabel: {
         fontSize: '0.8rem',
         color: 'var(--color-text-muted)',
         display: 'flex',
         alignItems: 'center',
-        gap: '4px',
-        marginTop: '4px',
+        gap: '6px',
         cursor: 'pointer',
+    },
+    checkbox: {
+        accentColor: 'var(--color-primary)'
+    },
+    btnAdd: {
+        backgroundColor: 'var(--color-primary)',
+        color: '#000',
+        padding: '0.4rem 0.8rem',
+        borderRadius: 'var(--radius-sm)',
+        fontSize: '0.8rem',
+        fontWeight: 'bold',
+        border: 'none',
+        cursor: 'pointer',
+        transition: 'all 0.2s'
+    },
+    btnChange: {
+        backgroundColor: 'rgba(255,255,255,0.1)',
+        color: '#fff',
+        padding: '0.4rem 0.6rem',
+        borderRadius: 'var(--radius-sm)',
+        fontSize: '0.8rem',
+        border: '1px solid var(--color-border)',
+        cursor: 'pointer',
+        transition: 'background 0.2s'
+    },
+    btnRemove: {
+        backgroundColor: 'rgba(255,77,77,0.1)',
+        color: '#ff4d4d',
+        padding: '0.4rem 0.6rem',
+        borderRadius: 'var(--radius-sm)',
+        fontSize: '0.8rem',
+        border: '1px solid rgba(255,77,77,0.3)',
+        cursor: 'pointer',
+        transition: 'background 0.2s'
+    },
+    errorMsg: {
+        color: '#ff4d4d',
+        fontSize: '0.75rem',
+        marginTop: '0.25rem',
+        fontWeight: '600',
     }
 };
 

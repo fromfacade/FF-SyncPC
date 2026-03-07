@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { CATEGORIES } from '../../data/parts';
 import { useAuth } from '../../context/AuthContext';
 import PartSlot from './PartSlot';
@@ -6,19 +7,16 @@ import PartSelector from './PartSelector';
 import VisualBuilder from './VisualBuilder';
 import getCompatibleParts, { validateBuild } from './compatibility.js';
 
-
 const Builder = () => {
     const [build, setBuild] = useState({});
-    const [purchasedParts, setPurchasedParts] = useState({}); // { cpu: true }
-    const [selectorOpen, setSelectorOpen] = useState(null); // 'cpu', 'gpu', etc. or null
-    const [viewMode, setViewMode] = useState('visual'); // 'visual' | 'list'
-    const { saveBuild } = useAuth();
+    const [purchasedParts, setPurchasedParts] = useState({});
+    const [selectorOpen, setSelectorOpen] = useState(null);
+    const [viewMode, setViewMode] = useState('visual');
+    const { user, saveBuild } = useAuth();
 
     const errors = validateBuild(build);
 
     const isPartLocked = (type) => {
-        // Define children for each part based on the dependency flow
-        // Flow: CPU/Case -> Motherboard/Cooler -> RAM/GPU/Storage/PSU
         const partChildren = {
             cpu: ['motherboard', 'cpuCooler'],
             case: ['motherboard', 'cpuCooler'],
@@ -30,20 +28,16 @@ const Builder = () => {
             psu: []
         };
 
-        // If any child is present/filled, do not lock this parent
         const children = partChildren[type] || [];
         const hasFilledChild = children.some(childKey => !!build[childKey]);
         if (hasFilledChild) return false;
 
-        // Level 1: CPU, Case (Always unlocked if no parents to check, but they are top level)
         if (type === 'cpu' || type === 'case') return false;
 
-        // Level 2: Motherboard, CPU Cooler (Requires Level 1)
         if (type === 'motherboard' || type === 'cpuCooler') {
             return !build.cpu || !build.case;
         }
 
-        // Level 3: PSU, GPU, Storage, RAM (Requires Level 2)
         if (['psu', 'gpu', 'storage', 'ram'].includes(type)) {
             return !build.motherboard || !build.cpuCooler;
         }
@@ -53,7 +47,7 @@ const Builder = () => {
 
     const handleAddPart = (type) => {
         if (isPartLocked(type)) {
-            alert("Please complete previous steps first!"); // Simple feedback, UI will visually show lock
+            alert("Please complete previous steps first!");
             return;
         }
         setSelectorOpen(type);
@@ -68,9 +62,6 @@ const Builder = () => {
         setBuild(prev => {
             const newBuild = { ...prev };
             delete newBuild[type];
-            // Recursively remove dependent parts to maintain validity?
-            // For now, let's just remove the item. If strictly enforcing flow, we might need to reset downstream.
-            // But user might just be swapping parts.
             return newBuild;
         });
         setPurchasedParts(prev => {
@@ -84,17 +75,27 @@ const Builder = () => {
         setPurchasedParts(prev => ({ ...prev, [type]: !prev[type] }));
     };
 
+    const navigate = useNavigate();
+
     const handleSave = () => {
+        if (!user) {
+            navigate('/login');
+            return;
+        }
+
         const name = prompt("Enter a name for this build:");
         if (name) {
-            saveBuild(name, { ...build, purchased: purchasedParts });
+            saveBuild(name, { parts: build, purchased: purchasedParts }, total);
         }
     };
 
     const subtotal = Object.values(build).reduce((acc, part) => acc + part.price, 0);
-    const taxRate = 0.08; // 8%
+    const taxRate = 0.08;
     const tax = subtotal * taxRate;
     const total = subtotal + tax;
+
+    const coreKeys = ['cpu', 'cpuCooler', 'motherboard', 'ram', 'gpu', 'storage', 'psu', 'case'];
+    const peripheralKeys = ['monitor', 'keyboard', 'mouse'];
 
     return (
         <div style={styles.container}>
@@ -124,24 +125,43 @@ const Builder = () => {
                     isPartLocked={isPartLocked}
                 />
             ) : (
-                <div style={styles.builderGrid}>
-                    {Object.entries(CATEGORIES).map(([key, label]) => (
-                        <PartSlot
-                            key={key}
-                            type={key}
-                            label={label}
-                            part={build[key]}
-                            onAdd={handleAddPart}
-                            onRemove={handleRemovePart}
-                            error={errors[key]}
-                            isPurchased={!!purchasedParts[key]}
-                            onTogglePurchased={handleTogglePurchased}
-                        />
-                    ))}
+                <div style={styles.listContainer}>
+                    <h2 style={styles.sectionHeader}>Core Components</h2>
+                    <div style={styles.listGroup}>
+                        {coreKeys.map(key => (
+                            <PartSlot
+                                key={key}
+                                type={key}
+                                label={CATEGORIES[key]}
+                                part={build[key]}
+                                onAdd={handleAddPart}
+                                onRemove={handleRemovePart}
+                                error={errors[key]}
+                                isPurchased={!!purchasedParts[key]}
+                                onTogglePurchased={handleTogglePurchased}
+                            />
+                        ))}
+                    </div>
+
+                    <h2 style={styles.sectionHeader}>Peripherals</h2>
+                    <div style={styles.listGroup}>
+                        {peripheralKeys.map(key => (
+                            <PartSlot
+                                key={key}
+                                type={key}
+                                label={CATEGORIES[key]}
+                                part={build[key]}
+                                onAdd={handleAddPart}
+                                onRemove={handleRemovePart}
+                                error={errors[key]}
+                                isPurchased={!!purchasedParts[key]}
+                                onTogglePurchased={handleTogglePurchased}
+                            />
+                        ))}
+                    </div>
                 </div>
             )}
 
-            {/* Sticky Bottom Bar */}
             <div style={styles.bottomBar}>
                 <div style={styles.bottomBarContent}>
                     <div style={styles.priceBreakdown}>
@@ -171,8 +191,8 @@ const Builder = () => {
 
 const styles = {
     container: {
-        padding: '2rem 1rem 100px 1rem', // Extra padding bottom for sticky bar
-        maxWidth: '1200px', // Wider for visual builder
+        padding: '2rem 1rem 100px 1rem',
+        maxWidth: '1200px',
         margin: '0 auto',
     },
     headerControls: {
@@ -203,10 +223,26 @@ const styles = {
         color: 'var(--color-primary)',
         boxShadow: '0 2px 5px rgba(0,0,0,0.2)',
     },
-    builderGrid: {
-        display: 'grid',
-        gap: '1rem',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+    listContainer: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '2rem',
+        marginBottom: '4rem'
+    },
+    sectionHeader: {
+        fontSize: '1.25rem',
+        fontWeight: '700',
+        color: '#fff',
+        borderBottom: '2px solid var(--color-border)',
+        paddingBottom: '0.5rem',
+        marginBottom: '1rem',
+        textTransform: 'uppercase',
+        letterSpacing: '1px'
+    },
+    listGroup: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '0.5rem',
     },
     bottomBar: {
         position: 'fixed',
@@ -224,7 +260,7 @@ const styles = {
         maxWidth: '1200px',
         margin: '0 auto',
         display: 'flex',
-        justifyContent: 'flex-end', // Align to right
+        justifyContent: 'flex-end',
         alignItems: 'center',
         gap: '2rem',
     },

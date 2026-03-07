@@ -1,7 +1,9 @@
-import Login from './Auth/Login';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 const Header = () => {
+    const { user, logout } = useAuth();
+    
     return (
         <header style={styles.header}>
             <div style={styles.container}>
@@ -25,7 +27,19 @@ const Header = () => {
                 <nav style={styles.nav}>
                     <Link to="/" style={styles.navLink}>Home</Link>
                     <Link to="/builder" style={styles.navLink}>Builder</Link>
-                    <Login />
+                    
+                    {user ? (
+                        <>
+                            <Link to={`/u/${user.username}`} style={styles.navLink}>Profile</Link>
+                            <Link to="/settings" style={styles.navLink}>Settings</Link>
+                            <button onClick={logout} style={styles.logoutBtn}>Logout</button>
+                        </>
+                    ) : (
+                        <>
+                            <Link to="/login" style={styles.navLink}>Login</Link>
+                            <Link to="/signup" style={styles.signupBtn}>Sign Up</Link>
+                        </>
+                    )}
                 </nav>
             </div>
         </header>
@@ -67,6 +81,24 @@ const styles = {
         fontWeight: '500',
         transition: 'color 0.2s',
         fontSize: '0.95rem',
+    },
+    logoutBtn: {
+        background: 'transparent',
+        border: 'none',
+        color: 'var(--color-text-muted)',
+        fontWeight: '500',
+        fontSize: '0.95rem',
+        cursor: 'pointer',
+        padding: 0
+    },
+    signupBtn: {
+        textDecoration: 'none',
+        backgroundColor: 'var(--accent, #6366f1)',
+        color: '#ffffff',
+        padding: '0.5rem 1rem',
+        borderRadius: '8px',
+        fontWeight: '600',
+        fontSize: '0.95rem'
     }
 };
 
