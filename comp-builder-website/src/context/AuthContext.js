@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import api from '../api';
 
 const AuthContext = createContext();
@@ -10,20 +10,20 @@ export const AuthProvider = ({ children }) => {
     const [savedBuilds, setSavedBuilds] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
 
-    useEffect(() => {
-        const fetchUser = async () => {
-            try {
-                const res = await api.get('/auth/me');
-                setUser(res.user);
-            } catch (err) {
-                setUser(null);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        fetchUser();
+    const fetchUser = useCallback(async () => {
+        try {
+            const res = await api.get('/auth/me');
+            setUser(res.user);
+        } catch (err) {
+            setUser(null);
+        } finally {
+            setIsLoading(false);
+        }
     }, []);
+
+    useEffect(() => {
+        fetchUser();
+    }, [fetchUser]);
 
     const login = async (username, password) => {
         const res = await api.post('/auth/login', { username, password });
@@ -83,7 +83,8 @@ export const AuthProvider = ({ children }) => {
             logout, 
             saveBuild: saveBuildToBackend, 
             savedBuilds, 
-            fetchMyBuilds 
+            fetchMyBuilds,
+            fetchUser
         }}>
             {children}
         </AuthContext.Provider>

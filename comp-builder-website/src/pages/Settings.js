@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import api from '../api';
 
 const Settings = () => {
-    const { user } = useAuth();
+    const { user, fetchUser } = useAuth();
     
     const [profileForm, setProfileForm] = useState({
         username: '',
@@ -36,9 +36,8 @@ const Settings = () => {
         setProfileStatus({ error: null, success: null });
         try {
             await api.patch('/settings/profile', profileForm);
+            await fetchUser(); // Sync central auth context
             setProfileStatus({ error: null, success: 'Profile updated successfully.' });
-            // Ideally we'd also force a re-fetch of the user object in AuthContext here
-            // to reflect the new username globally
         } catch (err) {
             setProfileStatus({ error: err.message, success: null });
         }
@@ -61,6 +60,7 @@ const Settings = () => {
         setPrivacyStatus({ error: null, success: null });
         try {
             await api.patch('/settings/privacy', { buildsDefaultToPublic });
+            await fetchUser(); // Sync central auth context
             setPrivacyStatus({ error: null, success: 'Privacy settings updated.' });
         } catch (err) {
             setPrivacyStatus({ error: err.message, success: null });
@@ -69,9 +69,12 @@ const Settings = () => {
 
     return (
         <div style={styles.container}>
-            <h1 style={styles.pageTitle}>Account Settings</h1>
+            <div style={styles.header}>
+                <h1 style={styles.pageTitle}>Account Settings</h1>
+                <p style={styles.pageSubtitle}>Manage your profile details, privacy preferences, and security.</p>
+            </div>
             
-            <div style={styles.grid}>
+            <div style={styles.layout}>
                 {/* Profile Settings */}
                 <div style={styles.card}>
                     <h2 style={styles.cardTitle}>Profile Information</h2>
@@ -104,67 +107,73 @@ const Settings = () => {
                             <textarea 
                                 value={profileForm.bio} 
                                 onChange={e => setProfileForm({...profileForm, bio: e.target.value})}
-                                style={{...styles.input, minHeight: '100px', resize: 'vertical'}}
+                                style={{...styles.input, minHeight: '120px', resize: 'vertical'}}
+                                placeholder="Tell the community a little bit about yourself..."
                             />
                         </div>
-                        <button type="submit" style={styles.button}>Save Profile</button>
+                        <div style={styles.buttonRow}>
+                            <button type="submit" style={styles.button}>Save Profile</button>
+                        </div>
                     </form>
                 </div>
 
-                <div style={styles.rightCols}>
-                    {/* Privacy Settings */}
-                    <div style={styles.card}>
-                        <h2 style={styles.cardTitle}>Privacy Preferences</h2>
-                        {privacyStatus.error && <div style={styles.error}>{privacyStatus.error}</div>}
-                        {privacyStatus.success && <div style={styles.success}>{privacyStatus.success}</div>}
-                        
-                        <form onSubmit={handlePrivacyUpdate} style={styles.form}>
-                            <label style={styles.checkboxLabel}>
-                                <input 
-                                    type="checkbox" 
-                                    checked={buildsDefaultToPublic}
-                                    onChange={e => setBuildsDefaultToPublic(e.target.checked)}
-                                    style={styles.checkbox}
-                                />
-                                <span>Default new builds to Public</span>
-                            </label>
-                            <p style={styles.helpText}>When checked, your saved builds will be visible to everyone on your public profile by default.</p>
+                {/* Privacy Settings */}
+                <div style={styles.card}>
+                    <h2 style={styles.cardTitle}>Privacy Preferences</h2>
+                    {privacyStatus.error && <div style={styles.error}>{privacyStatus.error}</div>}
+                    {privacyStatus.success && <div style={styles.success}>{privacyStatus.success}</div>}
+                    
+                    <form onSubmit={handlePrivacyUpdate} style={styles.form}>
+                        <label style={styles.checkboxLabel}>
+                            <input 
+                                type="checkbox" 
+                                checked={buildsDefaultToPublic}
+                                onChange={e => setBuildsDefaultToPublic(e.target.checked)}
+                                style={styles.checkbox}
+                            />
+                            <span>Default new builds to Public</span>
+                        </label>
+                        <p style={styles.helpText}>When checked, your saved builds will be immediately visible to everyone on your public profile. You can still change visibility per-build.</p>
+                        <div style={styles.buttonRow}>
                             <button type="submit" style={styles.button}>Save Privacy</button>
-                        </form>
-                    </div>
-
-                    {/* Password Settings */}
-                    <div style={styles.card}>
-                        <h2 style={styles.cardTitle}>Change Password</h2>
-                        {passwordStatus.error && <div style={styles.error}>{passwordStatus.error}</div>}
-                        {passwordStatus.success && <div style={styles.success}>{passwordStatus.success}</div>}
-                        
-                        <form onSubmit={handlePasswordUpdate} style={styles.form}>
-                            <div style={styles.formGroup}>
-                                <label style={styles.label}>Current Password</label>
-                                <input 
-                                    type="password" 
-                                    value={passwordForm.currentPassword} 
-                                    onChange={e => setPasswordForm({...passwordForm, currentPassword: e.target.value})}
-                                    style={styles.input}
-                                    required
-                                />
-                            </div>
-                            <div style={styles.formGroup}>
-                                <label style={styles.label}>New Password</label>
-                                <input 
-                                    type="password" 
-                                    value={passwordForm.newPassword} 
-                                    onChange={e => setPasswordForm({...passwordForm, newPassword: e.target.value})}
-                                    style={styles.input}
-                                    required
-                                    minLength={6}
-                                />
-                            </div>
-                            <button type="submit" style={styles.button}>Update Password</button>
-                        </form>
-                    </div>
+                        </div>
+                    </form>
                 </div>
+
+                {/* Password Settings */}
+                <div style={styles.card}>
+                    <h2 style={styles.cardTitle}>Change Password</h2>
+                    {passwordStatus.error && <div style={styles.error}>{passwordStatus.error}</div>}
+                    {passwordStatus.success && <div style={styles.success}>{passwordStatus.success}</div>}
+                    
+                    <form onSubmit={handlePasswordUpdate} style={styles.form}>
+                        <div style={styles.formGroup}>
+                            <label style={styles.label}>Current Password</label>
+                            <input 
+                                type="password" 
+                                value={passwordForm.currentPassword} 
+                                onChange={e => setPasswordForm({...passwordForm, currentPassword: e.target.value})}
+                                style={styles.input}
+                                required
+                            />
+                        </div>
+                        <div style={styles.formGroup}>
+                            <label style={styles.label}>New Password</label>
+                            <input 
+                                type="password" 
+                                value={passwordForm.newPassword} 
+                                onChange={e => setPasswordForm({...passwordForm, newPassword: e.target.value})}
+                                style={styles.input}
+                                required
+                                minLength={6}
+                            />
+                        </div>
+                        <div style={styles.buttonRow}>
+                            <button type="submit" style={styles.buttonSecondary}>Update Password</button>
+                        </div>
+                    </form>
+                </div>
+
             </div>
         </div>
     );
@@ -172,46 +181,52 @@ const Settings = () => {
 
 const styles = {
     container: {
-        maxWidth: '1000px',
+        maxWidth: '800px',
         margin: '0 auto',
-        padding: '2rem 1rem',
-        color: 'var(--text-primary, #fff)',
+        padding: '3rem 1.5rem',
+        color: 'var(--color-text-main)',
+    },
+    header: {
+        marginBottom: '2.5rem',
+        textAlign: 'center',
     },
     pageTitle: {
-        fontSize: '2rem',
-        marginBottom: '2rem',
-        borderBottom: '1px solid var(--border-color, #2a2a35)',
-        paddingBottom: '1rem',
+        fontSize: '2.5rem',
+        marginBottom: '0.5rem',
+        color: 'var(--color-text-main)',
+        textTransform: 'uppercase',
+        letterSpacing: '2px',
     },
-    grid: {
-        display: 'flex',
-        gap: '2rem',
-        alignItems: 'flex-start',
-        flexWrap: 'wrap'
+    pageSubtitle: {
+        fontSize: '1rem',
+        color: 'var(--color-text-muted)',
     },
-    rightCols: {
+    layout: {
         display: 'flex',
         flexDirection: 'column',
-        gap: '2rem',
-        flex: '1 1 300px'
+        gap: '2.5rem',
     },
     card: {
-        flex: '2 1 400px',
-        backgroundColor: 'var(--bg-secondary, #1a1a20)',
-        padding: '2rem',
-        borderRadius: '12px',
-        border: '1px solid var(--border-color, #2a2a35)',
+        backgroundColor: 'var(--color-bg-card)',
+        padding: '2.5rem',
+        borderRadius: 'var(--radius-lg)',
+        border: '1px solid var(--color-border)',
+        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
     },
     cardTitle: {
         fontSize: '1.25rem',
         marginTop: 0,
         marginBottom: '1.5rem',
-        color: 'var(--accent, #6366f1)',
+        color: 'var(--color-primary)',
+        textTransform: 'uppercase',
+        letterSpacing: '1px',
+        borderBottom: '1px solid var(--color-border)',
+        paddingBottom: '0.75rem',
     },
     form: {
         display: 'flex',
         flexDirection: 'column',
-        gap: '1.25rem',
+        gap: '1.5rem',
     },
     formGroup: {
         display: 'flex',
@@ -220,66 +235,91 @@ const styles = {
     },
     label: {
         fontSize: '0.9rem',
-        fontWeight: '500',
-        color: 'var(--text-muted, #a0a0B0)'
+        fontWeight: '600',
+        color: 'var(--color-text-muted)',
+        letterSpacing: '0.5px',
+        textTransform: 'uppercase',
     },
     input: {
-        padding: '0.8rem 1rem',
-        borderRadius: '8px',
-        backgroundColor: 'var(--bg-tertiary, #252530)',
-        border: '1px solid var(--border-color, #2a2a35)',
-        color: '#fff',
+        padding: '0.85rem 1rem',
+        borderRadius: 'var(--radius-sm)',
+        backgroundColor: 'var(--color-bg-dark)',
+        border: '1px solid var(--color-border)',
+        color: 'var(--color-text-main)',
         fontSize: '1rem',
         outline: 'none',
-        fontFamily: 'inherit'
+        fontFamily: 'inherit',
+        transition: 'border-color 0.2s, box-shadow 0.2s',
+    },
+    buttonRow: {
+        display: 'flex',
+        justifyContent: 'flex-start',
+        marginTop: '0.5rem',
     },
     button: {
-        padding: '0.8rem 1.5rem',
-        backgroundColor: 'var(--accent, #6366f1)',
-        color: '#fff',
+        padding: '0.75rem 2rem',
+        backgroundColor: 'var(--color-primary)',
+        color: 'var(--color-bg-main)',
         border: 'none',
-        borderRadius: '8px',
+        borderRadius: 'var(--radius-sm)',
         fontWeight: 'bold',
-        fontSize: '1rem',
+        fontSize: '0.95rem',
         cursor: 'pointer',
-        alignSelf: 'flex-start',
-        transition: 'opacity 0.2s',
-        marginTop: '0.5rem'
+        transition: 'transform 0.2s, box-shadow 0.2s',
+        boxShadow: '0 4px 15px rgba(210, 154, 69, 0.25)',
+    },
+    buttonSecondary: {
+        padding: '0.75rem 2rem',
+        backgroundColor: 'transparent',
+        color: 'var(--color-primary)',
+        border: '1px solid var(--color-primary)',
+        borderRadius: 'var(--radius-sm)',
+        fontWeight: 'bold',
+        fontSize: '0.95rem',
+        cursor: 'pointer',
+        transition: 'background-color 0.2s',
     },
     checkboxLabel: {
         display: 'flex',
         alignItems: 'center',
         gap: '0.75rem',
         fontSize: '1rem',
-        cursor: 'pointer'
+        color: 'var(--color-text-main)',
+        cursor: 'pointer',
+        fontWeight: '500',
     },
     checkbox: {
-        width: '18px',
-        height: '18px',
-        accentColor: 'var(--accent, #6366f1)',
-        cursor: 'pointer'
+        width: '20px',
+        height: '20px',
+        accentColor: 'var(--color-primary)',
+        cursor: 'pointer',
     },
     helpText: {
         fontSize: '0.85rem',
-        color: 'var(--text-muted, #a0a0B0)',
-        margin: '-0.5rem 0 0 2rem',
-        lineHeight: 1.4
+        color: 'var(--color-text-muted)',
+        marginTop: '-0.75rem',
+        marginLeft: '28px',
+        lineHeight: 1.5,
     },
     error: {
-        color: '#ff4d4f',
-        backgroundColor: 'rgba(255, 77, 79, 0.1)',
-        padding: '0.75rem',
-        borderRadius: '6px',
-        marginBottom: '1rem',
-        fontSize: '0.9rem'
+        color: '#ff6b6b',
+        backgroundColor: 'rgba(255, 107, 107, 0.1)',
+        border: '1px solid rgba(255, 107, 107, 0.3)',
+        padding: '0.75rem 1rem',
+        borderRadius: 'var(--radius-sm)',
+        marginBottom: '1.5rem',
+        fontSize: '0.9rem',
+        fontWeight: '500',
     },
     success: {
-        color: '#52c41a',
-        backgroundColor: 'rgba(82, 196, 26, 0.1)',
-        padding: '0.75rem',
-        borderRadius: '6px',
-        marginBottom: '1rem',
-        fontSize: '0.9rem'
+        color: '#4ade80',
+        backgroundColor: 'rgba(74, 222, 128, 0.1)',
+        border: '1px solid rgba(74, 222, 128, 0.3)',
+        padding: '0.75rem 1rem',
+        borderRadius: 'var(--radius-sm)',
+        marginBottom: '1.5rem',
+        fontSize: '0.9rem',
+        fontWeight: '500',
     }
 };
 
