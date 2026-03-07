@@ -1,11 +1,16 @@
 import React, { useState } from 'react';
 import { CATEGORIES } from '../../data/parts';
 
+const ERROR_COLOR = '#ff6b6b';
+const ERROR_GLOW = 'rgba(255, 107, 107, 0.22)';
+const WARM_GLOW = 'rgba(176, 122, 46, 0.25)';
+const WARM_GLOW_STRONG = 'rgba(210, 154, 69, 0.22)';
+
 const VisualBuilder = ({ build, onPartSelect, onPartRemove, errors = {}, isPartLocked = () => false }) => {
     const [activePopup, setActivePopup] = useState(null);
 
     const allParts = [
-        'case', 'motherboard', 'cpu', 'cpuCooler', 'ram', 'gpu', 
+        'case', 'motherboard', 'cpu', 'cpuCooler', 'ram', 'gpu',
         'storage', 'psu', 'monitor', 'keyboard', 'mouse'
     ];
 
@@ -18,7 +23,7 @@ const VisualBuilder = ({ build, onPartSelect, onPartRemove, errors = {}, isPartL
         storage: { x: 70, y: 78 },
         psu: { x: 30, y: 78 },
         case: { x: 25, y: 22 },
-        
+
         monitor: { x: 50, y: 6 },
         keyboard: { x: 50, y: 94 },
         mouse: { x: 85, y: 90 },
@@ -45,13 +50,10 @@ const VisualBuilder = ({ build, onPartSelect, onPartRemove, errors = {}, isPartL
     return (
         <div style={styles.wrapper}>
             <div style={styles.graphArea} onClick={() => setActivePopup(null)}>
-                
-                {/* PC Chassis Environment Background */}
                 <div style={styles.chassisFrame}>
                     <div style={styles.chassisLabel}>PC Chassis</div>
                 </div>
 
-                {/* Connection Lines */}
                 <svg style={styles.svg}>
                     {connections.map((conn, i) => {
                         const start = positions[conn.from];
@@ -66,11 +68,11 @@ const VisualBuilder = ({ build, onPartSelect, onPartRemove, errors = {}, isPartL
                                 x1={`${start.x}%`} y1={`${start.y}%`}
                                 x2={`${end.x}%`} y2={`${end.y}%`}
                                 stroke={isConnected ? 'var(--color-primary)' : 'var(--color-border)'}
-                                strokeWidth={isConnected ? "3" : "2"}
+                                strokeWidth={isConnected ? '3' : '2'}
                                 strokeDasharray={conn.type === 'dotted' ? '6,6' : 'none'}
                                 opacity={isConnected ? 0.8 : 0.4}
                                 style={{
-                                    filter: isConnected ? 'drop-shadow(0 0 5px rgba(0,210,255,0.5))' : 'none',
+                                    filter: isConnected ? `drop-shadow(0 0 8px ${WARM_GLOW_STRONG})` : 'none',
                                     transition: 'all 0.4s ease'
                                 }}
                             />
@@ -78,7 +80,6 @@ const VisualBuilder = ({ build, onPartSelect, onPartRemove, errors = {}, isPartL
                     })}
                 </svg>
 
-                {/* Nodes */}
                 {allParts.map(key => {
                     const pos = positions[key];
                     if (!pos) return null;
@@ -96,21 +97,27 @@ const VisualBuilder = ({ build, onPartSelect, onPartRemove, errors = {}, isPartL
                             top: `${pos.y}%`,
                             zIndex: isActivePopup ? 50 : 10,
                         }}>
-                            <div 
+                            <div
                                 style={{
                                     ...styles.nodeCard,
-                                    borderColor: hasError ? '#ff4d4d' : part ? 'var(--color-primary)' : 'var(--color-border)',
+                                    borderColor: hasError ? ERROR_COLOR : part ? 'var(--color-primary)' : 'var(--color-border)',
                                     cursor: locked ? 'not-allowed' : 'pointer',
                                     opacity: locked ? 0.4 : 1,
-                                    boxShadow: hasError ? '0 0 20px rgba(255, 77, 77, 0.2)' : part ? '0 0 20px rgba(0, 210, 255, 0.1), inset 0 0 10px rgba(0, 210, 255, 0.05)' : '0 4px 6px rgba(0,0,0,0.2)',
-                                    background: part ? 'linear-gradient(135deg, rgba(30,35,45,0.9), rgba(0,210,255,0.1))' : 'rgba(30, 35, 45, 0.8)',
+                                    boxShadow: hasError
+                                        ? `0 0 20px ${ERROR_GLOW}`
+                                        : part
+                                            ? `0 0 22px ${WARM_GLOW}, inset 0 0 14px rgba(210, 154, 69, 0.08)`
+                                            : '0 6px 16px rgba(0, 0, 0, 0.25)',
+                                    background: part
+                                        ? 'linear-gradient(135deg, rgba(28, 21, 15, 0.94), rgba(176, 122, 46, 0.12))'
+                                        : 'linear-gradient(135deg, rgba(24, 18, 12, 0.92), rgba(18, 14, 10, 0.88))',
                                     transform: part ? 'scale(1)' : 'scale(0.95)',
                                 }}
                                 onMouseEnter={(e) => {
-                                    if(!locked) e.currentTarget.style.transform = 'scale(1.05)';
+                                    if (!locked) e.currentTarget.style.transform = 'scale(1.05)';
                                 }}
                                 onMouseLeave={(e) => {
-                                    if(!locked) e.currentTarget.style.transform = part ? 'scale(1)' : 'scale(0.95)';
+                                    if (!locked) e.currentTarget.style.transform = part ? 'scale(1)' : 'scale(0.95)';
                                 }}
                                 onClick={(e) => {
                                     e.stopPropagation();
@@ -132,7 +139,7 @@ const VisualBuilder = ({ build, onPartSelect, onPartRemove, errors = {}, isPartL
                                     {part ? (
                                         <span style={styles.nodeNameFilled}>{part.name}</span>
                                     ) : (
-                                        <span style={{ ...styles.nodeNameEmpty, color: hasError ? '#ff4d4d' : 'var(--color-text-muted)' }}>
+                                        <span style={{ ...styles.nodeNameEmpty, color: hasError ? ERROR_COLOR : 'var(--color-text-muted)' }}>
                                             {hasError ? 'Conflict' : 'Empty Slot'}
                                         </span>
                                     )}
@@ -140,9 +147,8 @@ const VisualBuilder = ({ build, onPartSelect, onPartRemove, errors = {}, isPartL
                                 </div>
                             </div>
 
-                            {/* Pop-up Card inside the positioned node wrapper */}
                             {isActivePopup && part && (
-                                <div 
+                                <div
                                     style={{
                                         ...styles.popupCard,
                                         top: pos.y > 60 ? 'auto' : 'calc(100% + 15px)',
@@ -155,21 +161,21 @@ const VisualBuilder = ({ build, onPartSelect, onPartRemove, errors = {}, isPartL
                                         <h4 style={styles.popupTitle}>{part.name}</h4>
                                         <button onClick={() => setActivePopup(null)} style={styles.popupCloseBtn}>&times;</button>
                                     </div>
-                                    
+
                                     <div style={styles.popupSpecsGrid}>
-                                        {part.brand && <div><strong style={{color:'#ccc'}}>Brand:</strong><br/>{part.brand}</div>}
-                                        {part.socket && <div><strong style={{color:'#ccc'}}>Socket:</strong><br/>{part.socket}</div>}
-                                        {part.formFactor && <div><strong style={{color:'#ccc'}}>Form:</strong><br/>{part.formFactor}</div>}
-                                        {part.type && <div><strong style={{color:'#ccc'}}>Type:</strong><br/>{part.type}</div>}
-                                        {part.memoryType && <div><strong style={{color:'#ccc'}}>Mem Type:</strong><br/>{part.memoryType}</div>}
-                                        {part.speed && <div><strong style={{color:'#ccc'}}>Speed:</strong><br/>{part.speed}</div>}
-                                        {part.memory && <div><strong style={{color:'#ccc'}}>VRAM:</strong><br/>{part.memory}</div>}
-                                        {part.watts && <div><strong style={{color:'#ccc'}}>Power:</strong><br/>{part.watts}</div>}
-                                        {part.rating && <div><strong style={{color:'#ccc'}}>Rating:</strong><br/>{part.rating}</div>}
-                                        {part.res && <div><strong style={{color:'#ccc'}}>Res:</strong><br/>{part.res}</div>}
-                                        {part.hz && <div><strong style={{color:'#ccc'}}>Refresh:</strong><br/>{part.hz}</div>}
-                                        {part.switch && <div><strong style={{color:'#ccc'}}>Switch:</strong><br/>{part.switch}</div>}
-                                        {part.dpi && <div><strong style={{color:'#ccc'}}>DPI:</strong><br/>{part.dpi}</div>}
+                                        {part.brand && <div><strong style={{ color: 'var(--color-text-main)' }}>Brand:</strong><br />{part.brand}</div>}
+                                        {part.socket && <div><strong style={{ color: 'var(--color-text-main)' }}>Socket:</strong><br />{part.socket}</div>}
+                                        {part.formFactor && <div><strong style={{ color: 'var(--color-text-main)' }}>Form:</strong><br />{part.formFactor}</div>}
+                                        {part.type && <div><strong style={{ color: 'var(--color-text-main)' }}>Type:</strong><br />{part.type}</div>}
+                                        {part.memoryType && <div><strong style={{ color: 'var(--color-text-main)' }}>Mem Type:</strong><br />{part.memoryType}</div>}
+                                        {part.speed && <div><strong style={{ color: 'var(--color-text-main)' }}>Speed:</strong><br />{part.speed}</div>}
+                                        {part.memory && <div><strong style={{ color: 'var(--color-text-main)' }}>VRAM:</strong><br />{part.memory}</div>}
+                                        {part.watts && <div><strong style={{ color: 'var(--color-text-main)' }}>Power:</strong><br />{part.watts}</div>}
+                                        {part.rating && <div><strong style={{ color: 'var(--color-text-main)' }}>Rating:</strong><br />{part.rating}</div>}
+                                        {part.res && <div><strong style={{ color: 'var(--color-text-main)' }}>Res:</strong><br />{part.res}</div>}
+                                        {part.hz && <div><strong style={{ color: 'var(--color-text-main)' }}>Refresh:</strong><br />{part.hz}</div>}
+                                        {part.switch && <div><strong style={{ color: 'var(--color-text-main)' }}>Switch:</strong><br />{part.switch}</div>}
+                                        {part.dpi && <div><strong style={{ color: 'var(--color-text-main)' }}>DPI:</strong><br />{part.dpi}</div>}
                                     </div>
 
                                     <div style={styles.popupFooter}>
@@ -206,7 +212,8 @@ const styles = {
     graphArea: {
         flex: 1,
         position: 'relative',
-        backgroundColor: 'rgba(0,0,0,0.2)',
+        background:
+            'radial-gradient(circle at top, rgba(210, 154, 69, 0.08), transparent 28%), linear-gradient(180deg, rgba(18, 14, 10, 0.96), rgba(14, 11, 7, 0.92))',
     },
     chassisFrame: {
         position: 'absolute',
@@ -215,10 +222,12 @@ const styles = {
         left: '50%',
         top: '48%',
         transform: 'translate(-50%, -50%)',
-        border: '2px solid rgba(255,255,255,0.05)',
+        border: '1px solid rgba(176, 122, 46, 0.22)',
         borderRadius: '24px',
-        backgroundColor: 'rgba(0,0,0,0.2)',
-        boxShadow: 'inset 0 0 50px rgba(0,0,0,0.5)',
+        background:
+            'linear-gradient(180deg, rgba(24, 18, 12, 0.72), rgba(14, 11, 7, 0.55))',
+        boxShadow:
+            'inset 0 0 55px rgba(0, 0, 0, 0.42), 0 0 24px rgba(176, 122, 46, 0.08)',
         zIndex: 1,
         pointerEvents: 'none'
     },
@@ -233,7 +242,8 @@ const styles = {
         fontSize: '0.85rem',
         letterSpacing: '2px',
         textTransform: 'uppercase',
-        borderRadius: '12px'
+        borderRadius: '12px',
+        border: '1px solid rgba(176, 122, 46, 0.18)',
     },
     svg: {
         position: 'absolute',
@@ -246,26 +256,25 @@ const styles = {
     },
     nodeCard: {
         width: '160px',
-        height: '70px',
-        display: 'flex',
-        alignItems: 'center',
-        borderStyle: 'solid',
-        borderWidth: '1px',
-        borderRadius: 'var(--radius-md)',
-        padding: '8px',
-        gap: '12px',
+        minHeight: '80px',
         backdropFilter: 'blur(10px)',
-        transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+        borderRadius: 'var(--radius-md)',
+        border: '1px solid',
+        padding: '12px',
+        display: 'flex',
+        gap: '12px',
+        alignItems: 'center',
+        transition: 'all 0.3s ease',
     },
     nodeIconBox: {
         width: '45px',
         height: '45px',
-        backgroundColor: 'var(--color-bg-dark)',
+        background: 'linear-gradient(135deg, rgba(18, 14, 10, 0.95), rgba(28, 21, 15, 0.9))',
         borderRadius: '8px',
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
-        border: '1px solid rgba(255,255,255,0.05)',
+        border: '1px solid rgba(176, 122, 46, 0.16)',
         flexShrink: 0,
         overflow: 'hidden'
     },
@@ -289,7 +298,7 @@ const styles = {
     },
     nodeNameFilled: {
         fontSize: '0.8rem',
-        color: '#fff',
+        color: 'var(--color-text-main)',
         fontWeight: 'bold',
         whiteSpace: 'nowrap',
         textOverflow: 'ellipsis',
@@ -305,20 +314,22 @@ const styles = {
         borderRadius: '50%',
         backgroundColor: 'var(--color-primary)',
         marginTop: '4px',
-        boxShadow: '0 0 5px var(--color-primary)'
+        boxShadow: '0 0 8px rgba(176, 122, 46, 0.45)'
     },
     popupCard: {
         position: 'absolute',
         left: '50%',
         transform: 'translateX(-50%)',
         width: '260px',
-        backgroundColor: 'rgba(20, 22, 27, 0.95)',
-        border: '1px solid var(--color-primary)',
+        background:
+            'linear-gradient(180deg, rgba(24, 18, 12, 0.96), rgba(18, 14, 10, 0.94))',
+        border: '1px solid rgba(176, 122, 46, 0.4)',
         borderRadius: 'var(--radius-md)',
         padding: '16px',
         zIndex: 100,
-        boxShadow: '0 10px 40px rgba(0,0,0,0.8), 0 0 20px rgba(0,210,255,0.1)',
-        backdropFilter: 'blur(10px)',
+        boxShadow:
+            '0 12px 40px rgba(0,0,0,0.72), 0 0 22px rgba(176, 122, 46, 0.14)',
+        backdropFilter: 'blur(12px)',
         cursor: 'default'
     },
     popupHeader: {
@@ -330,7 +341,7 @@ const styles = {
     popupTitle: {
         margin: 0,
         fontSize: '1rem',
-        color: '#fff',
+        color: 'var(--color-text-main)',
         paddingRight: '10px'
     },
     popupCloseBtn: {
@@ -338,7 +349,8 @@ const styles = {
         border: 'none',
         color: 'var(--color-text-muted)',
         cursor: 'pointer',
-        fontSize: '1.2rem'
+        fontSize: '1.2rem',
+        transition: 'color 0.2s ease'
     },
     popupSpecsGrid: {
         fontSize: '0.75rem',
@@ -347,6 +359,7 @@ const styles = {
         gridTemplateColumns: '1fr 1fr',
         gap: '8px',
         marginBottom: '16px',
+        lineHeight: 1.45,
     },
     popupFooter: {
         display: 'flex',
@@ -359,21 +372,22 @@ const styles = {
         color: 'var(--color-primary)'
     },
     buyBtn: {
-        background: 'var(--color-primary)',
-        color: '#000',
+        background: 'linear-gradient(135deg, var(--color-primary), var(--color-accent))',
+        color: 'var(--color-bg-main)',
         border: 'none',
         padding: '6px 12px',
-        borderRadius: '4px',
+        borderRadius: '6px',
         cursor: 'pointer',
         fontWeight: 'bold',
-        fontSize: '0.8rem'
+        fontSize: '0.8rem',
+        boxShadow: '0 0 12px rgba(176, 122, 46, 0.2)'
     },
     removeBtn: {
-        background: 'rgba(255, 77, 77, 0.1)',
-        color: '#ff4d4d',
-        border: '1px solid rgba(255, 77, 77, 0.3)',
+        background: 'rgba(255, 107, 107, 0.1)',
+        color: ERROR_COLOR,
+        border: '1px solid rgba(255, 107, 107, 0.28)',
         padding: '6px 12px',
-        borderRadius: '4px',
+        borderRadius: '6px',
         cursor: 'pointer',
         fontSize: '0.8rem'
     }

@@ -15,8 +15,9 @@ const PORT = process.env.PORT || 5000;
 app.use(express.json());
 app.use(cookieParser());
 app.use(cors({
-    origin: 'http://localhost:3001', // Frontend URL
+    origin: 'http://localhost:3000', // Frontend URL
     credentials: true, // Allow cookies to be sent
+    methods: ["GET","POST","PUT","DELETE","PATCH"],
 }));
 
 // Routes

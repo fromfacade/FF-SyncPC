@@ -7,7 +7,7 @@ const LandingPage = () => {
             {/* Hero Section */}
             <section style={styles.hero}>
                 <div style={styles.heroContent}>
-                    <h1 style={styles.title}>Build Your Dream PC</h1>
+                    <h1 style={styles.title}>PC Builder</h1>
                     <p style={styles.subtitle}>
                         The ultimate tool to plan, visualize, and check compatibility for your custom computer build.
                     </p>
@@ -50,7 +50,7 @@ const styles = {
         width: '100%',
         padding: '6rem 2rem',
         textAlign: 'center',
-        background: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0, 210, 255, 0.05) 100%)',
+        background: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, #c88932 100%)',
         display: 'flex',
         justifyContent: 'center',
     },
