@@ -12,11 +12,14 @@ const Builder = () => {
     const [purchasedParts, setPurchasedParts] = useState({});
     const [selectorOpen, setSelectorOpen] = useState(null);
     const [viewMode, setViewMode] = useState('visual');
+    const [guidedMode, setGuidedMode] = useState(true);
     const { user, saveBuild } = useAuth();
 
     const errors = validateBuild(build);
 
     const isPartLocked = (type) => {
+        if (!guidedMode) return false;
+
         const partChildren = {
             cpu: ['motherboard', 'cpuCooler'],
             case: ['motherboard', 'cpuCooler'],
@@ -100,19 +103,45 @@ const Builder = () => {
     return (
         <div style={styles.container}>
             <div style={styles.headerControls}>
-                <div style={styles.toggleContainer}>
-                    <button
-                        style={{ ...styles.toggleBtn, ...(viewMode === 'visual' ? styles.toggleBtnActive : {}) }}
-                        onClick={() => setViewMode('visual')}
-                    >
-                        Visual
-                    </button>
-                    <button
-                        style={{ ...styles.toggleBtn, ...(viewMode === 'list' ? styles.toggleBtnActive : {}) }}
-                        onClick={() => setViewMode('list')}
-                    >
-                        List
-                    </button>
+                <div style={styles.leftControls}>
+                    <div style={styles.toggleContainer}>
+                        <button
+                            style={{ ...styles.toggleBtn, ...(viewMode === 'visual' ? styles.toggleBtnActive : {}) }}
+                            onClick={() => setViewMode('visual')}
+                        >
+                            Visual
+                        </button>
+                        <button
+                            style={{ ...styles.toggleBtn, ...(viewMode === 'list' ? styles.toggleBtnActive : {}) }}
+                            onClick={() => setViewMode('list')}
+                        >
+                            List
+                        </button>
+                    </div>
+                </div>
+
+                <div style={styles.rightControls}>
+                    <div style={styles.modeWrapper}>
+                        <div style={styles.guidedToggleContainer}>
+                            <span style={styles.guidedLabel}>Guided Build Mode</span>
+                            <button
+                                style={{
+                                    ...styles.guidedBtn,
+                                    backgroundColor: guidedMode ? 'var(--color-primary)' : 'var(--color-bg-dark)',
+                                    color: guidedMode ? '#000' : 'var(--color-text-muted)',
+                                    borderColor: guidedMode ? 'var(--color-primary)' : 'var(--color-border)'
+                                }}
+                                onClick={() => setGuidedMode(!guidedMode)}
+                            >
+                                {guidedMode ? 'ON' : 'OFF'}
+                            </button>
+                        </div>
+                        <div style={styles.guidedHelperText}>
+                            {guidedMode 
+                                ? "Recommended: Guides you through part selection in order." 
+                                : "Freeform: Select categories in any order."}
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -198,7 +227,18 @@ const styles = {
     headerControls: {
         marginBottom: '2rem',
         display: 'flex',
-        justifyContent: 'center',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: '1rem',
+    },
+    leftControls: {
+        display: 'flex',
+        alignItems: 'center',
+    },
+    rightControls: {
+        display: 'flex',
+        alignItems: 'flex-start',
     },
     toggleContainer: {
         backgroundColor: 'var(--color-bg-card)',
@@ -222,6 +262,43 @@ const styles = {
         backgroundColor: 'var(--color-bg-dark)',
         color: 'var(--color-primary)',
         boxShadow: '0 2px 5px rgba(0,0,0,0.2)',
+    },
+    modeWrapper: {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'flex-end',
+    },
+    guidedToggleContainer: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '12px',
+        backgroundColor: 'var(--color-bg-card)',
+        padding: '6px 12px',
+        borderRadius: 'var(--radius-md)',
+        border: '1px solid var(--color-border)',
+    },
+    guidedLabel: {
+        color: 'var(--color-text-main)',
+        fontWeight: '600',
+        fontSize: '0.9rem',
+        letterSpacing: '0.5px',
+    },
+    guidedBtn: {
+        padding: '4px 12px',
+        borderRadius: '12px',
+        border: '1px solid',
+        cursor: 'pointer',
+        fontSize: '0.75rem',
+        fontWeight: 'bold',
+        transition: 'all 0.2s ease',
+    },
+    guidedHelperText: {
+        fontSize: '0.75rem',
+        color: 'var(--color-text-muted)',
+        marginTop: '6px',
+        maxWidth: '220px',
+        textAlign: 'right',
+        lineHeight: 1.3,
     },
     listContainer: {
         display: 'flex',
