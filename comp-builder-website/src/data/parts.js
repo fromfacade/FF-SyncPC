@@ -1,3 +1,6 @@
+//I will have to implement a database for this, very likely to be PostgreSQL
+
+
 export const PARTS_DATA = {
   cpu: [
     { id: 'c1', name: 'Intel Core i9-13900K', price: 589, brand: 'Intel', socket: 'LGA1700', image: 'https://placehold.co/100x100?text=i9' },
